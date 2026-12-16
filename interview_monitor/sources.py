@@ -65,6 +65,7 @@ class Item:
     slop_score: int = 0
     slop_reasons: list[str] = field(default_factory=list)
     slop: bool = False
+    view_count: int | None = None
 
     @property
     def text(self) -> str:
@@ -634,12 +635,14 @@ class YouTubeSource(Source):
             batch = items[start : start + 50]
             ids = ",".join(i.url.rsplit("=", 1)[-1] for i in batch)
             url = "https://www.googleapis.com/youtube/v3/videos?" + urllib.parse.urlencode(
-                {"key": self.api_key, "part": "contentDetails", "id": ids}
+                {"key": self.api_key, "part": "contentDetails,statistics", "id": ids}
             )
             try:
                 payload = json.loads(_fetch(url).decode("utf-8", "replace"))
             except (FetchError, json.JSONDecodeError):
                 return  # leave durations unknown; the length filter then abstains
+            views = {row.get("id"): (row.get("statistics") or {}).get("viewCount")
+                     for row in payload.get("items", [])}
             durations = {
                 row.get("id"): parse_iso8601_duration(
                     (row.get("contentDetails") or {}).get("duration", "")
@@ -647,7 +650,11 @@ class YouTubeSource(Source):
                 for row in payload.get("items", [])
             }
             for item in batch:
-                item.duration_seconds = durations.get(item.url.rsplit("=", 1)[-1])
+                video_id = item.url.rsplit("=", 1)[-1]
+                item.duration_seconds = durations.get(video_id)
+                count = views.get(video_id)
+                if str(count).isdecimal():
+                    item.view_count = int(count)
 
     def search(self, exec_obj, *, days: int, limit: int) -> list[Item]:
         published_after = (
