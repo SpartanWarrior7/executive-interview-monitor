@@ -16,6 +16,49 @@ The core crawler requires no third-party Python packages and runs on stock
 Python 3.10+. Optional Spotify and YouTube sources require their API
 credentials, and automated delivery uses Microsoft Graph or SMTP credentials.
 
+## Dallas alumni research
+
+Run from the repository root with Python 3.10+. Set `BRAVE_SEARCH_API_KEY`
+in your shell for public web discovery (four Search API requests per run,
+subject to your plan). Optional interview keys are described below.
+
+```bash
+python alumni.py --preview
+python alumni.py --limit 10
+```
+
+Preview lists leads without requesting interviews. The second command repeats
+discovery and searches for up to ten distinct name/company pairs. Public
+search snippets must mention a DFW location, a school and a recognizable
+founder or CEO bio. Check the linked evidence for graduation, current location,
+employer and startup status. Snippets can mix people or miss unusual job titles.
+The monitor requires the employer in interview metadata and uses the same
+365-day prominence ranking as outreach.py. Nothing is sent by email.
+
+No school password is used. [Stanford's terms](https://alumni.stanford.edu/terms/)
+prohibit copying or exporting directory data. The [Jesuit Dallas directory](https://www.jesuitdallas.org/alumni/directory/directory-disabled)
+was disabled when checked. Use only independent public sources.
+
+To skip Brave or narrow the search, save public leads as `reports/leads.json`
+(create the ignored reports folder first). Use school names Stanford or Jesuit Dallas.
+
+```json
+[{"name":"Alex Doe","company":"Example Labs","school":"Jesuit Dallas","url":"https://example.org/bio"}]
+```
+
+Run `python alumni.py --leads reports/leads.json`. For up to three verbatim
+excerpts, add `--transcripts reports/transcripts.json` with permitted transcript
+text keyed by the exact resolved interview URL. Put the full speaker name
+before a colon on each line. Line numbers refer to that supplied text.
+
+```json
+{"https://example.org/interview":"Alex Doe: We changed the product after our first ten customers asked for the same feature."}
+```
+
+No transcripts are downloaded. Without labeled answers, the report selects
+description excerpts favoring decisions, lessons and numbers. Check these
+and any quote candidates against the original before using them.
+
 ## Dallas startup internship drafts
 
 Create a local `prospects.json` with your own Dallas-area contacts. Replace this fictional example.
