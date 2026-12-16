@@ -34,11 +34,14 @@ python outreach.py prospects.json --sender "Your Name" --pitch "I built [project
 
 Keep contacts and drafts private and out of Git. This command searches independently
 of the scheduled digest, never marks interviews seen and sends no mail.
-It excludes undated, future, muted and suspected filler results. Among matches from
-the last 365 days, the highest known YouTube view count wins (set `YOUTUBE_API_KEY`
-to enable this). If no counts are available, interview confidence wins. Ties favor
-confidence then recency. Search limits and missing audience data mean this cannot
-establish the largest audience across all media.
+It excludes undated, future, muted and suspected filler results. For the past 365 days,
+the first tier includes featured publishers (such as How I Built This, Bloomberg
+and CNBC) and YouTube videos with at least 100,000 views. Within each tier,
+interview confidence comes first, then known views, then recency. Set
+`YOUTUBE_API_KEY` for YouTube. This is a prominence estimate, not a measured
+cross-platform audience ranking. Shows without publisher metadata can be missed.
+Add local favorites with repeated flags like `--prefer "Dallas Innovates"`.
+See FEATURED in outreach.py for the full list.
 
 Read the notes above each Subject line. Quoted snippets may belong to the host.
 Check the linked interview for identity, wording and context before replacing
