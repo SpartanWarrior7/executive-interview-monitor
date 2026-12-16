@@ -10,12 +10,30 @@ from interview_monitor.monitor import crawl
 from interview_monitor.sources import build_sources, resolve_links
 
 
-def pick(items, now):
+FEATURED = (
+    "How I Built This", "Masters of Scale", "The Tim Ferriss Show",
+    "The Diary of a CEO", "Lenny's Podcast", "The Twenty Minute VC",
+    "20VC", "My First Million", "All-In Podcast", "Acquired",
+    "Lex Fridman", "Y Combinator", "a16z Podcast", "TechCrunch",
+    "Bloomberg", "CNBC", "Forbes", "Fortune", "The Wall Street Journal",
+    "The New York Times", "Harvard Business Review", "NPR", "60 Minutes",
+)
+HIGH_VIEWS = 100_000
+
+
+def prominent(item, extra=()):
+    publisher = item.publisher.casefold().replace("’", "'")
+    return any(re.search(r"(?<!\w)" + re.escape(name.casefold().replace("’", "'")) + r"(?!\w)",
+                         publisher) for name in (*FEATURED, *extra) if name.strip())
+
+
+def pick(items, now, extra=()):
     cutoff = now - timedelta(days=365)
     eligible = (i for i in items if i.published and cutoff <= i.published <= now
                 and not i.slop and i.title and i.url.startswith(("https://", "http://")))
     return max(eligible, default=None, key=lambda i: (
-        i.view_count if i.view_count is not None else -1, i.score, i.published
+        prominent(i, extra) or (i.view_count or 0) >= HIGH_VIEWS,
+        i.score, i.view_count if i.view_count is not None else -1, i.published
     ))
 
 
@@ -31,12 +49,17 @@ def research(item):
     return f"Discussion lead (check against source): {detail}"
 
 
-def render(person, item, sender, pitch):
+def render(person, item, sender, pitch, extra=()):
     company = person.company or "your team"
     if not item:
         return f"{person.name} — {company}\nNo qualifying interview found. Draft skipped."
-    reason = (f"Highest reported views among matches ({item.view_count:,} YouTube views)"
-              if item.view_count is not None else "Best relevance match (audience unknown)")
+    reasons = []
+    if prominent(item, extra):
+        reasons.append(f"Featured outlet: {item.publisher}")
+    if item.view_count is not None:
+        reasons.append(f"{item.view_count:,} YouTube views")
+    reasons.append(f"Interview score: {item.score}")
+    reason = " | ".join(reasons)
     title = " ".join(item.title.split())
     outlet = f" with {item.publisher}" if item.publisher else ""
     return f"""{person.name} — {company}
@@ -63,6 +86,8 @@ def main():
     parser.add_argument("prospects", help="Monitor JSON with Dallas startup contacts")
     parser.add_argument("--sender", default="[Your name]")
     parser.add_argument("--pitch", default="[Describe something you built and how you could help.]")
+    parser.add_argument("--prefer", action="append", default=[], type=str.strip,
+                        help="Additional priority show or publisher (repeatable)")
     args = parser.parse_args()
     config = load_config(args.prospects)
     settings = config.settings
@@ -73,10 +98,10 @@ def main():
         print("Incomplete search:", error, file=sys.stderr)
     now = datetime.now(timezone.utc)
     for person in config.executives:
-        best = pick((i for i in items if i.exec_id == person.id), now)
+        best = pick((i for i in items if i.exec_id == person.id), now, args.prefer)
         if best:
             resolve_links([best])
-        print(render(person, best, args.sender, args.pitch), end="\n\n---\n\n")
+        print(render(person, best, args.sender, args.pitch, args.prefer), end="\n\n---\n\n")
 
 
 if __name__ == "__main__":
