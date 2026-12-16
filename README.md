@@ -16,6 +16,36 @@ The core crawler requires no third-party Python packages and runs on stock
 Python 3.10+. Optional Spotify and YouTube sources require their API
 credentials, and automated delivery uses Microsoft Graph or SMTP credentials.
 
+## Dallas startup internship drafts
+
+Create a local `prospects.json` with your own Dallas-area contacts. Replace this fictional example.
+Location is up to you. Requiring the company helps avoid namesakes but can miss interviews.
+
+```json
+{
+  "settings": {"company_match": "require"},
+  "executives": [{"name": "Alex Example", "company": "Example Labs"}]
+}
+```
+
+```bash
+python outreach.py prospects.json --sender "Your Name" --pitch "I built [project] and could help with [specific task]." > drafts.txt
+```
+
+Keep contacts and drafts private and out of Git. This command searches independently
+of the scheduled digest, never marks interviews seen and sends no mail.
+It excludes undated, future, muted and suspected filler results. Among matches from
+the last 365 days, the highest known YouTube view count wins (set `YOUTUBE_API_KEY`
+to enable this). If no counts are available, interview confidence wins. Ties favor
+confidence then recency. Search limits and missing audience data mean this cannot
+establish the largest audience across all media.
+
+Read the notes above each Subject line. Quoted snippets may belong to the host.
+Check the linked interview for identity, wording and context before replacing
+the bracketed prompts. For example, if the founder described onboarding customers
+by hand, you might ask "Which step did you decide to automate first?" Copy only
+the subject and edited email. Missing matches produce a skip notice.
+
 ## Setup
 
 1. Put your executives in `executives.json` (start from `executives.example.json`):
